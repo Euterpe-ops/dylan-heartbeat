@@ -664,7 +664,15 @@ async function handleHeartbeat(): Promise<Record<string, unknown>> {
     const weatherContext = await fetchWeatherContext(settings);
     const context = [weatherContext, phoneContext].filter(Boolean).join("\n\n");
     const wakePrompt = buildWakePrompt(formatDateTime(now), diffMinutes, context);
-    const historyText = formatWakeHistory(recentDecisions);
+    // A Kelivo session means the user has returned since any older automatic
+    // pushes. Keep those rows for cooldown calculations, but never show them
+    // to the model as conversational context for the new silence period.
+    const currentSilenceDecisions = recentDecisions.filter((decision) => {
+      const decisionTime = new Date(decision.model_decided_at || decision.started_at);
+      return !Number.isNaN(decisionTime.getTime()) &&
+        decisionTime.getTime() >= effectiveLastKelivoEnd.getTime();
+    });
+    const historyText = formatWakeHistory(currentSilenceDecisions);
     const userContent = historyText
       ? `以下只是你之前的自动唤醒判断和已发送推送，用于避免重复推送、保持语气连续。
 
