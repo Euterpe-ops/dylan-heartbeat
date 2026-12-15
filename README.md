@@ -1,5 +1,9 @@
 # Dylan Heartbeat — AI Residency Runtime for Kelivo
 
+> **接手这个 fork 的 Bark 自动推送，请先读 [Supabase 恢复与排错手册](RECOVERY.md)。**
+> 这套部署使用 Supabase Cron 和 `heartbeat`。原项目恢复只需核对并启用现有任务。
+> 下方的 Fork、Node.js、PM2 和 Railway 步骤适用于旧版常驻网关，另行启动会有重复调用模型的风险。
+
 **一个给 Kelivo AI伴侣使用的常驻插件。**  
 它会自动唤醒 Kelivo 的AI伴侣，并让伴侣自己判断是否要主动联系你。
 
@@ -506,7 +510,7 @@ http://localhost:3000/test-bark
 如果只需要自动唤醒和 Bark 推送，可以把唤醒任务部署为 Supabase Edge Function，
 由 Supabase Cron 定时触发。函数执行完成后会自动释放，不需要 Railway 这类常驻容器。
 
-本仓库已包含 Edge Function、数据库迁移和每 30 分钟一次的 Cron 示例，详见
+本仓库已包含 Edge Function、数据库迁移和每 10 分钟一次的 Cron 示例，详见
 [`SUPABASE_EDGE.md`](SUPABASE_EDGE.md)。
 
 从 Railway 迁移到 Supabase 的原因、最终配置、差异和回退方式见

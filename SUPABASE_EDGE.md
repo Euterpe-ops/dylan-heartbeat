@@ -1,5 +1,8 @@
 # Supabase Edge Function 部署
 
+> **已有项目**请先看[恢复与排错手册](RECOVERY.md)。以下建表、配置和调度步骤用于全新部署。
+> 运行前先准备 [手机活动表和上报端](RECOVERY.md#手机活动与重建)，两份迁移只创建和调整心跳相关表。
+
 这个部署只负责自动唤醒和 Bark 推送，不替代原项目的 `/v1` 网关、`/mcp` 工具接口或 `/admin` 管理页。
 
 本项目从 Railway 迁移到 Supabase 的背景、最终参数和回退方式见
@@ -8,11 +11,11 @@
 ## 工作方式
 
 1. Supabase Cron 每 10 分钟调用一次 `heartbeat` Edge Function。
-2. 每次先检查 Kelivo 是否仍在使用，以及距离关闭是否达到阈值。
-3. 函数从 `phone_activity` 读取最近活动。
+2. 函数按时间段去重，读取设置和 `phone_activity` 中的最近活动。
+3. 检查 Kelivo 是否仍在使用，以及距离关闭是否达到阈值。
 4. 未达到唤醒阈值时立即结束，不调用模型。
 5. 达到阈值后，高关注时段最多每 30 分钟、其他时段最多每 120 分钟调用一次模型。
-6. 模型会收到最近 20 条自动唤醒历史，包括 Bark 推送和 `[NO_ACTION]`。
+6. 从最近 20 条推送和静默记录中，仅将本次 Kelivo 结束以后的记录发给模型。
 7. 执行结果、推送内容和可选日记统一写入 `dylan_heartbeat_runs`。
 8. 时间和频率相关设置保存在 `dylan_heartbeat_settings`，修改后下次运行立即生效。
 
@@ -87,10 +90,10 @@ supabase functions deploy heartbeat
 
 ## 验证
 
-在 SQL Editor 中查看最近运行：
+在 SQL Editor 中查看最近运行。更多诊断见[恢复与排错手册](RECOVERY.md)。
 
 ```sql
-select *
+select started_at, finished_at, status, model_decided_at, prompt_tokens, completion_tokens
 from public.dylan_heartbeat_runs
 order by started_at desc
 limit 20;
@@ -99,8 +102,9 @@ limit 20;
 查看 Cron 本身是否执行成功：
 
 ```sql
-select *
+select jobid, start_time, end_time, status
 from cron.job_run_details
+where jobid in (select jobid from cron.job where jobname like 'dylan-heartbeat-%')
 order by start_time desc
 limit 20;
 ```

@@ -1,5 +1,7 @@
 # Railway → Supabase 迁移备忘
 
+> 这份备忘记录各阶段的设计取舍。原项目日常恢复、暂停和诊断见[恢复与排错手册](RECOVERY.md)。
+
 记录日期：2026-09-11
 
 ## 为什么迁移
@@ -157,10 +159,5 @@ GitHub 连接和完整配置，手动 Redeploy、代码触发部署或误操作�
 2. 恢复 Railway 服务并确认环境变量仍然有效。
 3. 验证 Bark 推送和 Kelivo 网关后，再决定是否保留 Supabase Edge Function。
 
-暂停 Supabase Cron：
-
-```sql
-select cron.unschedule('dylan-heartbeat-every-30-minutes');
-```
-
-重新启用时，按 [`supabase/cron.example.sql`](supabase/cron.example.sql) 再次创建任务。
+临时停用和恢复按[手册](RECOVERY.md)切换现有任务的 `active`。`cron.unschedule` 会删除任务，
+而 [`supabase/cron.example.sql`](supabase/cron.example.sql) 会创建 Vault 条目和另一名称的任务，适用于新项目。
